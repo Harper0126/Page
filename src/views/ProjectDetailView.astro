@@ -10,6 +10,7 @@ import {
   getRelatedPostsForProject,
   type LocalizedProject,
 } from '@/lib/content';
+import { renderMarkdown } from '@/server/markdown';
 
 interface Props {
   lang: Lang;
@@ -20,7 +21,18 @@ interface Props {
 
 const { lang, currentPath, project, allProjects } = Astro.props;
 const t = getUI(lang);
-const { Content } = await render(project.entry);
+
+let MdxContent: Awaited<ReturnType<typeof render>>['Content'] | null = null;
+let dbHtml = '';
+
+if (project.source === 'mdx' && project.entry) {
+  const rendered = await render(project.entry);
+  MdxContent = rendered.Content;
+} else {
+  const rendered = renderMarkdown(project.markdownBody || '');
+  dbHtml = rendered.html;
+}
+
 const allPosts = await getPosts(lang);
 const relatedPosts = getRelatedPostsForProject(
   allPosts,
@@ -109,7 +121,7 @@ const { prev, next } = getPrevNext(allProjects, project.slug);
         <dt class="font-mono text-[10.5px] uppercase tracking-wider text-[var(--fg-subtle)]">
           {t.projects.role}
         </dt>
-        <dd class="mt-1 text-[var(--fg)]">{project.data.role}</dd>
+        <dd class="mt-1 text-[var(--fg)]">{project.data.role || '—'}</dd>
       </div>
       <div>
         <dt class="font-mono text-[10.5px] uppercase tracking-wider text-[var(--fg-subtle)]">
@@ -121,7 +133,9 @@ const { prev, next } = getPrevNext(allProjects, project.slug);
         <dt class="font-mono text-[10.5px] uppercase tracking-wider text-[var(--fg-subtle)]">
           {t.projects.stack}
         </dt>
-        <dd class="mt-1 text-[var(--fg)]">{project.data.stack.join(' · ')}</dd>
+        <dd class="mt-1 text-[var(--fg)]">
+          {project.data.stack.length > 0 ? project.data.stack.join(' · ') : '—'}
+        </dd>
       </div>
     </dl>
 
@@ -135,9 +149,9 @@ const { prev, next } = getPrevNext(allProjects, project.slug);
       />
     </div>
 
-    <!-- MDX Case Study Content -->
+    <!-- MDX or Live DB Markdown Case Study Content -->
     <div class="editorial-prose">
-      <Content />
+      {MdxContent ? <MdxContent /> : <Fragment set:html={dbHtml} />}
     </div>
 
     <!-- Bidirectional: Related Writing -->

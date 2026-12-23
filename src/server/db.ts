@@ -84,6 +84,35 @@ export function getDb(): DatabaseSync {
       exif_json TEXT,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS projects (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      slug TEXT NOT NULL UNIQUE,
+      title TEXT NOT NULL,
+      title_en TEXT,
+      summary TEXT NOT NULL DEFAULT '',
+      summary_en TEXT,
+      content TEXT NOT NULL DEFAULT '',
+      content_en TEXT,
+      year INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'active',
+      category TEXT NOT NULL DEFAULT 'web',
+      tags TEXT NOT NULL DEFAULT '[]',
+      featured INTEGER NOT NULL DEFAULT 0,
+      role TEXT NOT NULL DEFAULT '',
+      role_en TEXT,
+      stack TEXT NOT NULL DEFAULT '[]',
+      demo_url TEXT,
+      repo_url TEXT,
+      related_posts TEXT NOT NULL DEFAULT '[]',
+      cover_style TEXT NOT NULL DEFAULT 'paper-grid',
+      cover_image TEXT,
+      sort_order INTEGER,
+      publish_status TEXT NOT NULL DEFAULT 'published',
+      source TEXT NOT NULL DEFAULT 'web',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
   `);
 
   dbInstance = db;

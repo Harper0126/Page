@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Camera,
   Check,
@@ -6,12 +6,14 @@ import {
   Code2,
   Copy,
   ExternalLink,
+  FolderKanban,
   Image as ImageIcon,
   LogOut,
   PenLine,
   Plus,
   Send,
   ShieldAlert,
+  Star,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -60,7 +62,62 @@ interface NowRecord {
   createdAt: string;
 }
 
-type TabId = 'posts' | 'gallery' | 'now' | 'api';
+type ProjectStatus = 'active' | 'shipped' | 'archived' | 'experiment';
+type ProjectCategory = 'web' | 'tool' | 'design' | 'ai' | 'experiment';
+type ProjectCoverStyle = 'paper-grid' | 'ink-wave' | 'dot-matrix' | 'archival-lines';
+
+interface ProjectRecord {
+  id: number;
+  slug: string;
+  title: string;
+  titleEn: string | null;
+  summary: string;
+  summaryEn: string | null;
+  content: string;
+  contentEn: string | null;
+  year: number;
+  status: ProjectStatus;
+  category: ProjectCategory;
+  tags: string[];
+  featured: boolean;
+  role: string;
+  roleEn: string | null;
+  stack: string[];
+  demoUrl: string | null;
+  repoUrl: string | null;
+  relatedPosts: string[];
+  coverStyle: ProjectCoverStyle;
+  coverImage: string | null;
+  order: number | null;
+  publishStatus: 'published' | 'draft';
+  source: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
+  active: '进行中',
+  shipped: '已上线',
+  experiment: '实验中',
+  archived: '已归档',
+};
+
+const PROJECT_CATEGORY_LABELS: Record<ProjectCategory, string> = {
+  web: 'Web 应用',
+  tool: '工具',
+  design: '设计',
+  ai: 'AI 探索',
+  experiment: '实验',
+};
+
+const PROJECT_COVER_LABELS: Record<ProjectCoverStyle, string> = {
+  'paper-grid': '纸面网格',
+  'ink-wave': '水墨波形',
+  'dot-matrix': '点阵比例',
+  'archival-lines': '档案线稿',
+};
+
+type TabId = 'posts' | 'projects' | 'gallery' | 'now' | 'api';
 
 function formatShortDate(iso: string): string {
   const d = new Date(iso);
@@ -88,8 +145,20 @@ export default function AdminStudio({ projects }: Props) {
   const [toast, setToast] = useState<string | null>(null);
 
   const [posts, setPosts] = useState<PostRecord[]>([]);
+  const [dbProjects, setDbProjects] = useState<ProjectRecord[]>([]);
   const [gallery, setGallery] = useState<GalleryRecord[]>([]);
   const [nowList, setNowList] = useState<NowRecord[]>([]);
+
+  const allProjectOptions = useMemo(() => {
+    const map = new Map<string, ProjectOption>();
+    for (const p of projects) {
+      map.set(p.slug, p);
+    }
+    for (const p of dbProjects) {
+      map.set(p.slug, { slug: p.slug, title: p.title });
+    }
+    return Array.from(map.values());
+  }, [projects, dbProjects]);
 
   // Post editor state
   const [editingPostId, setEditingPostId] = useState<number | null>(null);
@@ -104,6 +173,36 @@ export default function AdminStudio({ projects }: Props) {
   const [savingPost, setSavingPost] = useState(false);
   const [uploadingPostImg, setUploadingPostImg] = useState(false);
   const contentRef = useRef<HTMLTextAreaElement>(null);
+
+  // Project editor state
+  const currentYear = new Date().getFullYear();
+  const [editingProjectId, setEditingProjectId] = useState<number | null>(null);
+  const [projSlug, setProjSlug] = useState('');
+  const [projTitle, setProjTitle] = useState('');
+  const [projSummary, setProjSummary] = useState('');
+  const [projYear, setProjYear] = useState(String(currentYear));
+  const [projStatus, setProjStatus] = useState<ProjectStatus>('active');
+  const [projCategory, setProjCategory] = useState<ProjectCategory>('web');
+  const [projPublishStatus, setProjPublishStatus] = useState<'published' | 'draft'>('published');
+  const [projRole, setProjRole] = useState('设计与开发');
+  const [projStack, setProjStack] = useState('');
+  const [projTags, setProjTags] = useState('');
+  const [projOrder, setProjOrder] = useState('');
+  const [projFeatured, setProjFeatured] = useState(false);
+  const [projDemoUrl, setProjDemoUrl] = useState('');
+  const [projRepoUrl, setProjRepoUrl] = useState('');
+  const [projCoverStyle, setProjCoverStyle] = useState<ProjectCoverStyle>('paper-grid');
+  const [projCoverImage, setProjCoverImage] = useState('');
+  const [projContent, setProjContent] = useState('');
+  const [projTitleEn, setProjTitleEn] = useState('');
+  const [projSummaryEn, setProjSummaryEn] = useState('');
+  const [projRoleEn, setProjRoleEn] = useState('');
+  const [projContentEn, setProjContentEn] = useState('');
+  const [projMode, setProjMode] = useState<'write' | 'preview'>('write');
+  const [savingProj, setSavingProj] = useState(false);
+  const [uploadingProjCover, setUploadingProjCover] = useState(false);
+  const [uploadingProjImg, setUploadingProjImg] = useState(false);
+  const projContentRef = useRef<HTMLTextAreaElement>(null);
 
   // Gallery upload state
   const [galSrc, setGalSrc] = useState('');
@@ -131,14 +230,19 @@ export default function AdminStudio({ projects }: Props) {
 
   const loadAllData = useCallback(async () => {
     try {
-      const [pRes, gRes, nRes] = await Promise.all([
+      const [pRes, projRes, gRes, nRes] = await Promise.all([
         fetch('/api/posts?includeDrafts=1'),
+        fetch('/api/projects?includeDrafts=1'),
         fetch('/api/gallery'),
         fetch('/api/now'),
       ]);
       if (pRes.ok) {
         const pData = await pRes.json();
         setPosts(pData.items || []);
+      }
+      if (projRes.ok) {
+        const projData = await projRes.json();
+        setDbProjects(projData.items || []);
       }
       if (gRes.ok) {
         const gData = await gRes.json();
@@ -196,12 +300,40 @@ export default function AdminStudio({ projects }: Props) {
     }
   };
 
+  const resetProjectForm = () => {
+    setEditingProjectId(null);
+    setProjSlug('');
+    setProjTitle('');
+    setProjSummary('');
+    setProjYear(String(new Date().getFullYear()));
+    setProjStatus('active');
+    setProjCategory('web');
+    setProjPublishStatus('published');
+    setProjRole('设计与开发');
+    setProjStack('');
+    setProjTags('');
+    setProjOrder('');
+    setProjFeatured(false);
+    setProjDemoUrl('');
+    setProjRepoUrl('');
+    setProjCoverStyle('paper-grid');
+    setProjCoverImage('');
+    setProjContent('');
+    setProjTitleEn('');
+    setProjSummaryEn('');
+    setProjRoleEn('');
+    setProjContentEn('');
+    setProjMode('write');
+  };
+
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
     setAuthenticated(false);
     setPosts([]);
+    setDbProjects([]);
     setGallery([]);
     setNowList([]);
+    resetProjectForm();
   };
 
   const uploadImageFile = async (file: File) => {
@@ -313,6 +445,156 @@ export default function AdminStudio({ projects }: Props) {
     if (!window.confirm('确定删除这篇文章吗？')) return;
     const res = await fetch(`/api/posts/${id}`, { method: 'DELETE' });
     if (res.ok) {
+      showToast('已删除');
+      await loadAllData();
+    }
+  };
+
+  const handleProjectCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingProjCover(true);
+    try {
+      const uploaded = await uploadImageFile(file);
+      setProjCoverImage(uploaded.url);
+      showToast('封面图已上传');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : '封面图上传失败');
+    } finally {
+      setUploadingProjCover(false);
+    }
+  };
+
+  const handleInsertImageToProject = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingProjImg(true);
+    try {
+      const uploaded = await uploadImageFile(file);
+      const snippet = `\n![${file.name.replace(/\.[^.]+$/, '')}](${uploaded.url})\n`;
+      if (projContentRef.current) {
+        const el = projContentRef.current;
+        const start = el.selectionStart ?? projContent.length;
+        const end = el.selectionEnd ?? projContent.length;
+        const next = projContent.slice(0, start) + snippet + projContent.slice(end);
+        setProjContent(next);
+      } else {
+        setProjContent((prev) => prev + snippet);
+      }
+      if (!projCoverImage) setProjCoverImage(uploaded.url);
+      showToast(`已上传并插入图片（${uploaded.meta}）`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : '图片上传失败');
+    } finally {
+      setUploadingProjImg(false);
+    }
+  };
+
+  const handleSaveProject = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!projTitle.trim()) {
+      showToast('请输入项目名称');
+      return;
+    }
+    const parsedYear = Number(projYear);
+    if (!Number.isInteger(parsedYear) || parsedYear < 1970 || parsedYear > 2100) {
+      showToast('请输入有效年份（1970-2100）');
+      return;
+    }
+    const parsedOrder = projOrder.trim() === '' ? null : Number(projOrder);
+    if (parsedOrder !== null && !Number.isInteger(parsedOrder)) {
+      showToast('排序权重需为整数');
+      return;
+    }
+
+    setSavingProj(true);
+    try {
+      const payload = {
+        ...(editingProjectId ? {} : { slug: projSlug.trim() || undefined }),
+        title: projTitle.trim(),
+        titleEn: projTitleEn.trim() || null,
+        summary: projSummary.trim(),
+        summaryEn: projSummaryEn.trim() || null,
+        content: projContent,
+        contentEn: projContentEn || null,
+        year: parsedYear,
+        status: projStatus,
+        category: projCategory,
+        tags: projTags
+          .split(/[,，]/)
+          .map((t) => t.trim())
+          .filter(Boolean),
+        featured: projFeatured,
+        role: projRole.trim(),
+        roleEn: projRoleEn.trim() || null,
+        stack: projStack
+          .split(/[,，]/)
+          .map((t) => t.trim())
+          .filter(Boolean),
+        demoUrl: projDemoUrl.trim() || null,
+        repoUrl: projRepoUrl.trim() || null,
+        coverStyle: projCoverStyle,
+        coverImage: projCoverImage.trim() || null,
+        order: parsedOrder,
+        publishStatus: projPublishStatus,
+        source: window.innerWidth < 768 ? 'mobile' : 'web',
+      };
+
+      const url = editingProjectId ? `/api/projects/${editingProjectId}` : '/api/projects';
+      const method = editingProjectId ? 'PATCH' : 'POST';
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || '保存失败');
+      }
+      showToast(editingProjectId ? '项目已更新' : '项目已发布，前台即时生效');
+      resetProjectForm();
+      await loadAllData();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : '保存失败');
+    } finally {
+      setSavingProj(false);
+    }
+  };
+
+  const handleEditProject = (proj: ProjectRecord) => {
+    setEditingProjectId(proj.id);
+    setProjSlug(proj.slug);
+    setProjTitle(proj.title);
+    setProjSummary(proj.summary);
+    setProjYear(String(proj.year));
+    setProjStatus(proj.status);
+    setProjCategory(proj.category);
+    setProjPublishStatus(proj.publishStatus);
+    setProjRole(proj.role);
+    setProjStack(proj.stack.join(', '));
+    setProjTags(proj.tags.join(', '));
+    setProjOrder(proj.order !== null ? String(proj.order) : '');
+    setProjFeatured(proj.featured);
+    setProjDemoUrl(proj.demoUrl || '');
+    setProjRepoUrl(proj.repoUrl || '');
+    setProjCoverStyle(proj.coverStyle);
+    setProjCoverImage(proj.coverImage || '');
+    setProjContent(proj.content);
+    setProjTitleEn(proj.titleEn || '');
+    setProjSummaryEn(proj.summaryEn || '');
+    setProjRoleEn(proj.roleEn || '');
+    setProjContentEn(proj.contentEn || '');
+    setProjMode('write');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleDeleteProject = async (id: number) => {
+    if (!window.confirm('确定删除这个项目吗？')) return;
+    const res = await fetch(`/api/projects/${id}`, { method: 'DELETE' });
+    if (res.ok) {
+      if (editingProjectId === id) resetProjectForm();
       showToast('已删除');
       await loadAllData();
     }
@@ -501,7 +783,7 @@ wx.chooseMedia({
             写作与拍传后台
           </h1>
           <p className="mt-2 text-[13.5px] leading-relaxed text-[var(--fg-muted)]">
-            登录后可在手机或电脑直接写文章、拍照发画廊、更新近况，发布即生效。
+            登录后可在手机或电脑直接写文章、管理项目、拍照发画廊、更新近况，发布即生效。
           </p>
 
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
@@ -544,6 +826,7 @@ wx.chooseMedia({
 
   const tabs: { id: TabId; label: string; icon: React.ReactNode }[] = [
     { id: 'posts', label: '写文章', icon: <PenLine className="h-4 w-4" /> },
+    { id: 'projects', label: '项目管理', icon: <FolderKanban className="h-4 w-4" /> },
     { id: 'gallery', label: '画廊拍传', icon: <Camera className="h-4 w-4" /> },
     { id: 'now', label: '近况速记', icon: <Clock className="h-4 w-4" /> },
     { id: 'api', label: '小程序接入', icon: <Code2 className="h-4 w-4" /> },
@@ -672,7 +955,7 @@ wx.chooseMedia({
                 className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-[13px] text-[var(--fg)] focus:outline-none"
               >
                 <option value="">不关联项目</option>
-                {projects.map((p) => (
+                {allProjectOptions.map((p) => (
                   <option key={p.slug} value={p.slug}>
                     关联：{p.title}
                   </option>
@@ -820,7 +1103,387 @@ wx.chooseMedia({
         </div>
       )}
 
-      {/* TAB 2: GALLERY */}
+      {/* TAB 2: PROJECTS */}
+      {tab === 'projects' && (
+        <div className="space-y-8">
+          <form onSubmit={handleSaveProject} className="paper-card space-y-4 rounded-xl p-5 sm:p-6">
+            <div className="flex items-center justify-between">
+              <h2 className="font-serif text-xl font-medium text-[var(--fg)]">
+                {editingProjectId ? '编辑项目' : '新建项目'}
+              </h2>
+              {editingProjectId && (
+                <button
+                  type="button"
+                  onClick={resetProjectForm}
+                  className="text-xs text-[var(--fg-subtle)] underline hover:text-[var(--fg)]"
+                >
+                  取消编辑
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <input
+                type="text"
+                value={projTitle}
+                onChange={(e) => setProjTitle(e.target.value)}
+                placeholder="项目名称 *"
+                className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 font-serif text-lg text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none sm:col-span-2"
+              />
+              <input
+                type="text"
+                value={projSlug}
+                onChange={(e) => setProjSlug(e.target.value)}
+                disabled={Boolean(editingProjectId)}
+                placeholder={editingProjectId ? 'slug 不可修改' : '自定义 slug（可选，英文）'}
+                className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-[12.5px] text-[var(--fg)] focus:border-[var(--border-strong)] focus:outline-none disabled:opacity-60"
+              />
+            </div>
+
+            <input
+              type="text"
+              value={projSummary}
+              onChange={(e) => setProjSummary(e.target.value)}
+              placeholder="一句话简介（项目列表与卡片展示）"
+              className="w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--fg)] focus:border-[var(--border-strong)] focus:outline-none"
+            />
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <input
+                type="number"
+                min={1970}
+                max={2100}
+                value={projYear}
+                onChange={(e) => setProjYear(e.target.value)}
+                placeholder="年份"
+                className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-[13px] text-[var(--fg)] focus:outline-none"
+              />
+              <select
+                value={projStatus}
+                onChange={(e) => setProjStatus(e.target.value as ProjectStatus)}
+                className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-[13px] text-[var(--fg)] focus:outline-none"
+              >
+                <option value="active">进行中</option>
+                <option value="shipped">已上线</option>
+                <option value="experiment">实验中</option>
+                <option value="archived">已归档</option>
+              </select>
+              <select
+                value={projCategory}
+                onChange={(e) => setProjCategory(e.target.value as ProjectCategory)}
+                className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-[13px] text-[var(--fg)] focus:outline-none"
+              >
+                <option value="web">Web 应用</option>
+                <option value="tool">工具</option>
+                <option value="design">设计</option>
+                <option value="ai">AI 探索</option>
+                <option value="experiment">实验</option>
+              </select>
+              <select
+                value={projPublishStatus}
+                onChange={(e) =>
+                  setProjPublishStatus(e.target.value === 'draft' ? 'draft' : 'published')
+                }
+                className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-[13px] text-[var(--fg)] focus:outline-none"
+              >
+                <option value="published">直接发布</option>
+                <option value="draft">存为草稿</option>
+              </select>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+              <input
+                type="text"
+                value={projRole}
+                onChange={(e) => setProjRole(e.target.value)}
+                placeholder="角色（如 设计与开发）"
+                className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-[13px] text-[var(--fg)] focus:outline-none"
+              />
+              <input
+                type="text"
+                value={projStack}
+                onChange={(e) => setProjStack(e.target.value)}
+                placeholder="技术栈（逗号分隔）"
+                className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-[13px] text-[var(--fg)] focus:outline-none"
+              />
+              <input
+                type="text"
+                value={projTags}
+                onChange={(e) => setProjTags(e.target.value)}
+                placeholder="标签（逗号分隔）"
+                className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-[13px] text-[var(--fg)] focus:outline-none"
+              />
+              <input
+                type="number"
+                value={projOrder}
+                onChange={(e) => setProjOrder(e.target.value)}
+                placeholder="排序权重（可选，越小越前）"
+                className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-[13px] text-[var(--fg)] focus:outline-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <input
+                type="text"
+                value={projDemoUrl}
+                onChange={(e) => setProjDemoUrl(e.target.value)}
+                placeholder="演示地址 demoUrl（可选，如 https://... 或 /lab）"
+                className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-[12.5px] text-[var(--fg)] focus:outline-none"
+              />
+              <input
+                type="text"
+                value={projRepoUrl}
+                onChange={(e) => setProjRepoUrl(e.target.value)}
+                placeholder="源码仓库 repoUrl（可选，如 https://github.com/...）"
+                className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-[12.5px] text-[var(--fg)] focus:outline-none"
+              />
+            </div>
+
+            {/* Cover & Featured */}
+            <div className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)]/40 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <select
+                    value={projCoverStyle}
+                    onChange={(e) => setProjCoverStyle(e.target.value as ProjectCoverStyle)}
+                    className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-[12.5px] text-[var(--fg)] focus:outline-none"
+                  >
+                    {(Object.keys(PROJECT_COVER_LABELS) as ProjectCoverStyle[]).map((styleKey) => (
+                      <option key={styleKey} value={styleKey}>
+                        默认封面：{PROJECT_COVER_LABELS[styleKey]}
+                      </option>
+                    ))}
+                  </select>
+
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-medium text-[var(--accent)] hover:opacity-85">
+                    <Upload className="h-3.5 w-3.5" />
+                    <span>{uploadingProjCover ? '上传中…' : '上传封面图'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleProjectCoverUpload}
+                      className="hidden"
+                      disabled={uploadingProjCover}
+                    />
+                  </label>
+                </div>
+
+                <label className="inline-flex cursor-pointer items-center gap-2 text-[13px] text-[var(--fg)] select-none">
+                  <input
+                    type="checkbox"
+                    checked={projFeatured}
+                    onChange={(e) => setProjFeatured(e.target.checked)}
+                    className="h-4 w-4 accent-[var(--accent)]"
+                  />
+                  <span>设为首页精选项目</span>
+                </label>
+              </div>
+
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <input
+                  type="text"
+                  value={projCoverImage}
+                  onChange={(e) => setProjCoverImage(e.target.value)}
+                  placeholder="封面图地址（可选；留空则使用上方纸感 SVG 封面）"
+                  className="flex-1 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 font-mono text-[12px] text-[var(--fg)] focus:outline-none"
+                />
+                {projCoverImage && (
+                  <button
+                    type="button"
+                    onClick={() => setProjCoverImage('')}
+                    className="shrink-0 rounded border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--fg-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--fg)]"
+                  >
+                    清除封面图
+                  </button>
+                )}
+              </div>
+
+              {projCoverImage && (
+                <img
+                  src={projCoverImage}
+                  alt="项目封面预览"
+                  className="max-h-40 rounded-md border border-[var(--border)] object-cover"
+                />
+              )}
+            </div>
+
+            {/* Editor Toolbar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-y border-[var(--border)] py-2.5">
+              <div className="inline-flex rounded border border-[var(--border)] bg-[var(--bg-elevated)] p-0.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setProjMode('write')}
+                  className={`rounded px-2.5 py-1 ${
+                    projMode === 'write'
+                      ? 'bg-[var(--bg-card)] font-medium text-[var(--fg)]'
+                      : 'text-[var(--fg-muted)]'
+                  }`}
+                >
+                  写作
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setProjMode('preview')}
+                  className={`rounded px-2.5 py-1 ${
+                    projMode === 'preview'
+                      ? 'bg-[var(--bg-card)] font-medium text-[var(--fg)]'
+                      : 'text-[var(--fg-muted)]'
+                  }`}
+                >
+                  预览
+                </button>
+              </div>
+
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-medium text-[var(--accent)] hover:opacity-85">
+                <ImageIcon className="h-3.5 w-3.5" />
+                <span>{uploadingProjImg ? '上传中…' : '拍照 / 传图插入正文'}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleInsertImageToProject}
+                  className="hidden"
+                  disabled={uploadingProjImg}
+                />
+              </label>
+            </div>
+
+            {projMode === 'write' ? (
+              <textarea
+                ref={projContentRef}
+                value={projContent}
+                onChange={(e) => setProjContent(e.target.value)}
+                rows={10}
+                placeholder="支持 Markdown 语法，用来介绍项目背景、架构设计与亮点复盘…"
+                className="w-full rounded-md border border-[var(--border)] bg-[var(--bg)] p-3.5 font-mono text-[13px] leading-relaxed text-[var(--fg)] focus:border-[var(--border-strong)] focus:outline-none"
+              />
+            ) : (
+              <div className="min-h-[200px] rounded-md border border-[var(--border)] bg-[var(--bg-elevated)]/50 p-4 text-[14.5px] leading-relaxed whitespace-pre-wrap text-[var(--fg)]">
+                {projContent || '暂无详情内容'}
+              </div>
+            )}
+
+            {/* Optional English Translation */}
+            <details className="rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)]/30 px-4 py-3">
+              <summary className="cursor-pointer font-mono text-[11.5px] uppercase tracking-wider text-[var(--fg-muted)]">
+                英文版字段（可选，留空自动回退中文）
+              </summary>
+              <div className="mt-3 space-y-3 border-t border-[var(--border)] pt-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    value={projTitleEn}
+                    onChange={(e) => setProjTitleEn(e.target.value)}
+                    placeholder="English Title"
+                    className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-[13px] text-[var(--fg)] focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={projRoleEn}
+                    onChange={(e) => setProjRoleEn(e.target.value)}
+                    placeholder="English Role (e.g. Design & Engineering)"
+                    className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-[13px] text-[var(--fg)] focus:outline-none"
+                  />
+                </div>
+                <input
+                  type="text"
+                  value={projSummaryEn}
+                  onChange={(e) => setProjSummaryEn(e.target.value)}
+                  placeholder="English Summary"
+                  className="w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-[13px] text-[var(--fg)] focus:outline-none"
+                />
+                <textarea
+                  value={projContentEn}
+                  onChange={(e) => setProjContentEn(e.target.value)}
+                  rows={6}
+                  placeholder="English Markdown content..."
+                  className="w-full rounded-md border border-[var(--border)] bg-[var(--bg)] p-3 font-mono text-[12.5px] leading-relaxed text-[var(--fg)] focus:outline-none"
+                />
+              </div>
+            </details>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <span className="font-mono text-[11px] text-[var(--fg-subtle)]">
+                发布后会自动出现在 /projects 与写文章时的「关联项目」下拉框中
+              </span>
+              <button
+                type="submit"
+                disabled={savingProj}
+                className="inline-flex items-center gap-2 rounded-md bg-[var(--fg)] px-5 py-2.5 text-sm font-medium text-[var(--bg)] transition-opacity hover:opacity-90 disabled:opacity-50"
+              >
+                <Send className="h-3.5 w-3.5" />
+                <span>{savingProj ? '保存中…' : editingProjectId ? '保存修改' : '发布项目'}</span>
+              </button>
+            </div>
+          </form>
+
+          {/* Existing DB Projects */}
+          <section className="space-y-3">
+            <h3 className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--fg-subtle)]">
+              动态发布的项目（SQLite · {dbProjects.length}）
+            </h3>
+            {dbProjects.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-[var(--border-strong)] py-10 text-center text-sm text-[var(--fg-subtle)]">
+                还没有在线添加的项目（原有 MDX 项目仍会正常展示）。
+              </p>
+            ) : (
+              <ul className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)] bg-[var(--bg-card)]">
+                {dbProjects.map((proj) => (
+                  <li
+                    key={proj.id}
+                    className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <a
+                          href={`/projects/${proj.slug}`}
+                          className="truncate font-serif text-lg font-medium text-[var(--fg)] hover:text-[var(--accent)]"
+                        >
+                          {proj.title}
+                        </a>
+                        {proj.featured && (
+                          <span className="inline-flex items-center gap-1 rounded border border-[var(--accent-border)] bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--accent)]">
+                            <Star className="h-2.5 w-2.5" />
+                            精选
+                          </span>
+                        )}
+                        {proj.publishStatus === 'draft' && (
+                          <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--fg-subtle)]">
+                            草稿
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-0.5 font-mono text-[11px] text-[var(--fg-subtle)] tabular-nums">
+                        {proj.year} · {PROJECT_CATEGORY_LABELS[proj.category]} ·{' '}
+                        {PROJECT_STATUS_LABELS[proj.status]}
+                        {proj.stack.length > 0 ? ` · ${proj.stack.slice(0, 3).join(', ')}` : ''}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleEditProject(proj)}
+                        className="rounded border border-[var(--border)] px-2.5 py-1 text-xs text-[var(--fg-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--fg)]"
+                      >
+                        编辑
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteProject(proj.id)}
+                        className="rounded border border-[var(--border)] p-1.5 text-[var(--fg-subtle)] hover:border-[var(--accent-border)] hover:text-[var(--accent)]"
+                        aria-label="删除"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* TAB 3: GALLERY */}
       {tab === 'gallery' && (
         <div className="space-y-8">
           <form onSubmit={handleSaveGallery} className="paper-card space-y-4 rounded-xl p-5 sm:p-6">
@@ -1044,6 +1707,7 @@ wx.chooseMedia({
                   <tr><td className="py-2 pr-4 text-[var(--accent)]">POST</td><td className="py-2 pr-4">/api/auth/wechat</td><td className="py-2 font-sans text-[var(--fg-muted)]">wx.login() code 换取 Bearer token</td></tr>
                   <tr><td className="py-2 pr-4 text-[var(--accent)]">POST</td><td className="py-2 pr-4">/api/media/upload</td><td className="py-2 font-sans text-[var(--fg-muted)]">multipart 上传图片，自动读 EXIF</td></tr>
                   <tr><td className="py-2 pr-4 text-[var(--accent)]">POST</td><td className="py-2 pr-4">/api/posts</td><td className="py-2 font-sans text-[var(--fg-muted)]">发布 / 存草稿 Markdown 文章</td></tr>
+                  <tr><td className="py-2 pr-4 text-[var(--accent)]">POST</td><td className="py-2 pr-4">/api/projects</td><td className="py-2 font-sans text-[var(--fg-muted)]">新增项目档案</td></tr>
                   <tr><td className="py-2 pr-4 text-[var(--accent)]">POST</td><td className="py-2 pr-4">/api/gallery</td><td className="py-2 font-sans text-[var(--fg-muted)]">新增画廊图版</td></tr>
                   <tr><td className="py-2 pr-4 text-[var(--accent)]">POST</td><td className="py-2 pr-4">/api/now</td><td className="py-2 font-sans text-[var(--fg-muted)]">发一条近况动态</td></tr>
                 </tbody>

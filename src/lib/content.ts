@@ -6,6 +6,7 @@ import {
   listDbGallery,
   listDbNowUpdates,
   listDbPosts,
+  listDbProjects,
   type DbNowUpdate,
 } from '@/server/store';
 
@@ -47,7 +48,10 @@ export function estimateReadingTime(body: string | undefined): number {
 
 export interface LocalizedProject {
   slug: string;
-  entry: ProjectEntry;
+  source: 'mdx' | 'db';
+  entry?: ProjectEntry;
+  dbId?: number;
+  markdownBody?: string;
   data: ProjectEntry['data'];
   isFallback: boolean;
 }
@@ -83,21 +87,62 @@ export async function getProjects(lang: Lang): Promise<LocalizedProject[]> {
     bySlug.set(parsed.slug, bucket);
   }
 
-  const results: LocalizedProject[] = [];
+  const merged = new Map<string, LocalizedProject>();
   for (const [slug, bucket] of bySlug.entries()) {
     const preferred = bucket[lang];
     const fallback = bucket[lang === 'zh' ? 'en' : 'zh'];
     const chosen = preferred ?? fallback;
     if (!chosen) continue;
-    results.push({
+    merged.set(slug, {
       slug,
+      source: 'mdx',
       entry: chosen,
       data: chosen.data,
       isFallback: !preferred,
     });
   }
 
-  return results.sort((a, b) => {
+  // Merge live SQLite projects (DB wins if same slug)
+  try {
+    const dbProjects = listDbProjects({ includeDrafts: false });
+    for (const proj of dbProjects) {
+      const useEn = lang === 'en' && Boolean(proj.titleEn || proj.contentEn);
+      const title = useEn && proj.titleEn ? proj.titleEn : proj.title;
+      const summary = useEn && proj.summaryEn ? proj.summaryEn : proj.summary;
+      const markdownBody = useEn && proj.contentEn ? proj.contentEn : proj.content;
+      const roleRaw = useEn && proj.roleEn ? proj.roleEn : proj.role;
+      const role = roleRaw || (lang === 'en' ? 'Design & Development' : '设计与开发');
+
+      merged.set(proj.slug, {
+        slug: proj.slug,
+        source: 'db',
+        dbId: proj.id,
+        markdownBody,
+        data: {
+          title,
+          summary,
+          year: proj.year,
+          status: proj.status,
+          category: proj.category,
+          tags: proj.tags,
+          featured: proj.featured,
+          role,
+          stack: proj.stack,
+          demoUrl: proj.demoUrl ?? undefined,
+          repoUrl: proj.repoUrl ?? undefined,
+          relatedPosts: proj.relatedPosts,
+          coverStyle: proj.coverStyle,
+          coverImage: proj.coverImage ?? undefined,
+          order: proj.order ?? undefined,
+        },
+        isFallback: lang === 'en' && !proj.titleEn,
+      });
+    }
+  } catch {
+    // Keep MDX projects working if DB is temporarily unavailable during edge checks
+  }
+
+  return Array.from(merged.values()).sort((a, b) => {
     if (a.data.featured !== b.data.featured) return a.data.featured ? -1 : 1;
     if (b.data.year !== a.data.year) return b.data.year - a.data.year;
     const orderA = a.data.order ?? 99;
