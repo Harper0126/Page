@@ -1,0 +1,217 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ProjectCover from '@/components/astro/ProjectCover.astro';
+import StatusBadge from '@/components/astro/StatusBadge.astro';
+import { formatDate, getUI, localePath, type Lang } from '@/i18n/ui';
+import {
+  getPosts,
+  getPrevNext,
+  getRelatedPostsForProject,
+  type LocalizedProject,
+} from '@/lib/content';
+
+interface Props {
+  lang: Lang;
+  currentPath: string;
+  project: LocalizedProject;
+  allProjects: LocalizedProject[];
+}
+
+const { lang, currentPath, project, allProjects } = Astro.props;
+const t = getUI(lang);
+const { Content } = await render(project.entry);
+const allPosts = await getPosts(lang);
+const relatedPosts = getRelatedPostsForProject(
+  allPosts,
+  project.slug,
+  project.data.relatedPosts
+);
+const { prev, next } = getPrevNext(allProjects, project.slug);
+---
+
+<BaseLayout
+  lang={lang}
+  title={project.data.title}
+  description={project.data.summary}
+  currentPath={currentPath}
+>
+  <article class="mx-auto max-w-3xl">
+    <!-- Back Link -->
+    <a
+      href={localePath(lang, '/projects')}
+      class="inline-flex items-center gap-1.5 font-mono text-[12px] text-[var(--fg-subtle)] transition-colors hover:text-[var(--fg)]"
+    >
+      <span aria-hidden="true">←</span>
+      <span>{t.projects.backToProjects}</span>
+    </a>
+
+    <!-- Header -->
+    <header class="mt-6 space-y-4">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="font-mono text-[11px] uppercase tracking-wider text-[var(--fg-subtle)]">
+          {t.categories[project.data.category]}
+        </span>
+        <StatusBadge status={project.data.status} lang={lang} />
+        <span class="font-mono text-[11.5px] text-[var(--fg-subtle)] tabular-nums">
+          {project.data.year}
+        </span>
+      </div>
+
+      <h1 class="font-serif text-4xl font-medium tracking-tight text-[var(--fg)] sm:text-[2.85rem]">
+        {project.data.title}
+      </h1>
+
+      <p class="text-[16px] leading-relaxed text-[var(--fg-muted)]">
+        {project.data.summary}
+      </p>
+
+      <!-- Action Links -->
+      <div class="flex flex-wrap items-center gap-3 pt-1">
+        {
+          project.data.demoUrl && (
+            <a
+              href={project.data.demoUrl}
+              target={project.data.demoUrl.startsWith('http') ? '_blank' : undefined}
+              rel={project.data.demoUrl.startsWith('http') ? 'noreferrer' : undefined}
+              class="inline-flex items-center gap-1.5 rounded-md bg-[var(--fg)] px-4 py-2 text-[13px] font-medium text-[var(--bg)] transition-opacity hover:opacity-90"
+            >
+              <span>{t.projects.liveDemo}</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          )
+        }
+        {
+          project.data.repoUrl && (
+            <a
+              href={project.data.repoUrl}
+              target="_blank"
+              rel="noreferrer"
+              class="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-card)] px-4 py-2 text-[13px] text-[var(--fg)] transition-colors hover:bg-[var(--bg-elevated)]"
+            >
+              <span>{t.projects.sourceCode}</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          )
+        }
+      </div>
+    </header>
+
+    <!-- Metadata Grid -->
+    <dl class="mt-8 grid grid-cols-2 gap-5 border-y border-[var(--border)] py-5 text-[13.5px] sm:grid-cols-4">
+      <div>
+        <dt class="font-mono text-[10.5px] uppercase tracking-wider text-[var(--fg-subtle)]">
+          {t.projects.year}
+        </dt>
+        <dd class="mt-1 font-mono text-[var(--fg)] tabular-nums">{project.data.year}</dd>
+      </div>
+      <div>
+        <dt class="font-mono text-[10.5px] uppercase tracking-wider text-[var(--fg-subtle)]">
+          {t.projects.role}
+        </dt>
+        <dd class="mt-1 text-[var(--fg)]">{project.data.role}</dd>
+      </div>
+      <div>
+        <dt class="font-mono text-[10.5px] uppercase tracking-wider text-[var(--fg-subtle)]">
+          {t.projects.category}
+        </dt>
+        <dd class="mt-1 text-[var(--fg)]">{t.categories[project.data.category]}</dd>
+      </div>
+      <div>
+        <dt class="font-mono text-[10.5px] uppercase tracking-wider text-[var(--fg-subtle)]">
+          {t.projects.stack}
+        </dt>
+        <dd class="mt-1 text-[var(--fg)]">{project.data.stack.join(' · ')}</dd>
+      </div>
+    </dl>
+
+    <!-- Cover Plate -->
+    <div class="my-10">
+      <ProjectCover
+        coverStyle={project.data.coverStyle}
+        coverImage={project.data.coverImage}
+        title={project.data.title}
+        year={project.data.year}
+      />
+    </div>
+
+    <!-- MDX Case Study Content -->
+    <div class="editorial-prose">
+      <Content />
+    </div>
+
+    <!-- Bidirectional: Related Writing -->
+    {
+      relatedPosts.length > 0 && (
+        <section class="mt-14 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] p-6">
+          <p class="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent)]">
+            {t.projects.relatedWriting}
+          </p>
+          <p class="mt-1 text-[13.5px] text-[var(--fg-muted)]">
+            {t.projects.relatedWritingDesc}
+          </p>
+
+          <ul class="mt-4 divide-y divide-[var(--border)] border-t border-[var(--border)]">
+            {relatedPosts.map((post) => (
+              <li>
+                <a
+                  href={localePath(lang, `/writing/${post.slug}`)}
+                  class="group flex flex-col justify-between gap-1 py-3.5 sm:flex-row sm:items-baseline"
+                >
+                  <span class="font-serif text-[1.12rem] font-medium text-[var(--fg)] transition-colors group-hover:text-[var(--accent)]">
+                    {post.data.title}
+                  </span>
+                  <span class="shrink-0 font-mono text-[11.5px] text-[var(--fg-subtle)] tabular-nums">
+                    {formatDate(post.data.date, lang)} · {post.readingTime}{' '}
+                    {t.writing.readTimeUnit}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <!-- Prev / Next Project Switcher -->
+    <nav
+      class="mt-14 grid grid-cols-1 gap-4 border-t border-[var(--border)] pt-8 sm:grid-cols-2"
+      aria-label="Project pagination"
+    >
+      <div>
+        {
+          prev && (
+            <a
+              href={localePath(lang, `/projects/${prev.slug}`)}
+              class="group block rounded-lg border border-[var(--border)] bg-[var(--bg-card)] p-4 transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]/60"
+            >
+              <span class="font-mono text-[10.5px] uppercase tracking-wider text-[var(--fg-subtle)]">
+                ← {t.projects.prevProject}
+              </span>
+              <div class="mt-1 font-serif text-lg font-medium text-[var(--fg)] group-hover:text-[var(--accent)]">
+                {prev.data.title}
+              </div>
+            </a>
+          )
+        }
+      </div>
+      <div class="sm:text-right">
+        {
+          next && (
+            <a
+              href={localePath(lang, `/projects/${next.slug}`)}
+              class="group block rounded-lg border border-[var(--border)] bg-[var(--bg-card)] p-4 transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]/60"
+            >
+              <span class="font-mono text-[10.5px] uppercase tracking-wider text-[var(--fg-subtle)]">
+                {t.projects.nextProject} →
+              </span>
+              <div class="mt-1 font-serif text-lg font-medium text-[var(--fg)] group-hover:text-[var(--accent)]">
+                {next.data.title}
+              </div>
+            </a>
+          )
+        }
+      </div>
+    </nav>
+  </article>
+</BaseLayout>

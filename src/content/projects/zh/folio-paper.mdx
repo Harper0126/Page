@@ -1,0 +1,28 @@
+---
+title: 'Folio Paper'
+summary: '基于 Astro 7 与 React Islands 搭建的纸感编辑风个人数字花园，用来整理过往 7 年项目、写作笔记与纸上小实验。'
+year: 2026
+status: 'active'
+category: 'experiment'
+tags: ['Astro', 'Editorial', 'Bilingual']
+featured: false
+role: '设计与开发'
+stack: ['Astro 7', 'React 19', 'Tailwind v4', 'MDX']
+demoUrl: '/'
+repoUrl: 'https://github.com/'
+relatedPosts: ['why-paper-editorial', 'astro-for-react-devs']
+coverStyle: 'archival-lines'
+order: 5
+---
+
+## 为什么做这个站点
+
+过去几年做过的项目、文章草稿和视觉样本散落在各个地方。我一直想要一个**像翻阅精装册子一样安静**的个人主页：既能快速切换过往项目，又能沉下心读完一篇长文，顺便把平时没用过的 **Astro** 真正跑起来体验一遍。
+
+> 好的个人站不需要靠荧光渐变证明“很新”，靠秩序、留白与诚实的内容就能耐看很久。
+
+## 核心结构与取舍
+
+- **静态优先 + 局部交互**：用 Astro 渲染所有文字与列表页面，只在项目筛选抽屉、实验室工具、画廊灯箱与 `⌘K` 面板里按需加载 React Islands。
+- **项目 ↔ 写作双向索引**：项目详情会自动聚合相关文章，文章页也会反向挂出所属项目卡片。
+- **纸感双主题**：浅色是暖白档案纸（`#FAF7F2`）配朱砂强调色，深色则是温和的砚石色（`#151412`），避免刺眼的纯白和死黑。

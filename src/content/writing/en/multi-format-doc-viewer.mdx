@@ -1,0 +1,31 @@
+---
+title: 'Frontend Notes on Multi-Format Document Parsing & Smart Highlighting'
+summary: 'Lessons from building Zhigong Zhiyu: unifying PDF/Word/Excel citations in a Node.js BFF, lazy loading for 40% faster renders, and adapting across PC/H5/Mini Program.'
+date: 2026-11-18
+tags: ['React', 'Node.js', 'AI', 'Performance']
+draft: false
+relatedProject: 'zhigong-zhiyu'
+---
+
+In an enterprise AI knowledge base, trust rarely comes from fluent generated prose alone—it clicks when a user taps a citation and the viewer **immediately scrolls to and highlights the exact paragraph, table, or image in the source file**.
+
+## 1. Normalize citation coordinates in the BFF layer
+
+PDF, Word, and Excel render completely differently. Letting each frontend viewer parse raw backend payloads directly quickly becomes brittle. We introduced a lightweight **Node.js BFF** layer to normalize responses into a shared contract:
+
+- Map heterogeneous document formats onto `pageIndex + blockId + textSnippet / bbox`.
+- Centralize aggregation, access filtering, and response shaping in Node.js so PC, H5, and Mini Program clients stay thin.
+
+Working on this seam made my transition toward full-stack engineering feel natural: designing clean boundaries beats micro-optimizing isolated UI components.
+
+## 2. How load times dropped ~40%
+
+Document viewers bloat quickly. Most of our 40% gain came from three simple habits:
+
+1. **Format-specific dynamic imports**: Avoid pulling heavy PDF/spreadsheet bundles when opening plain text.
+2. **Viewport lazy rendering**: Mount only visible pages and images inside long documents.
+3. **Pragmatic multi-platform UX**: Prioritize fast search and citation jumps on mobile/Mini Program while keeping split-pane layouts for desktop.
+
+## 3. A candid note on AI-assisted workflows
+
+Pairing Cursor and Copilot with structured prompts and review checklists sped up component scaffolding and code reviews by roughly 30%. The bigger takeaway: **the faster AI writes code, the more valuable clear contracts and thoughtful review become.**

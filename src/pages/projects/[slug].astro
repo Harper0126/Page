@@ -1,0 +1,20 @@
+---
+import ProjectDetailView from '@/views/ProjectDetailView.astro';
+import { getProjects } from '@/lib/content';
+
+const slug = Astro.params.slug || '';
+const allProjects = await getProjects('zh');
+const project = allProjects.find((p) => p.slug === slug);
+
+if (!project) {
+  Astro.response.status = 404;
+  return Astro.redirect('/404', 302);
+}
+---
+
+<ProjectDetailView
+  lang="zh"
+  currentPath={Astro.url.pathname}
+  project={project}
+  allProjects={allProjects}
+/>

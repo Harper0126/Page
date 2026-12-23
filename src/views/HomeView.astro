@@ -1,0 +1,279 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SectionHeader from '@/components/astro/SectionHeader.astro';
+import ProjectCover from '@/components/astro/ProjectCover.astro';
+import StatusBadge from '@/components/astro/StatusBadge.astro';
+import { siteProfile } from '@/data/site';
+import { labTools } from '@/data/lab';
+import { formatDate, getUI, localePath, type Lang } from '@/i18n/ui';
+import { getAllGalleryItems, getPosts, getProjects, getRelatedPostsForProject } from '@/lib/content';
+
+interface Props {
+  lang: Lang;
+  currentPath: string;
+}
+
+const { lang, currentPath } = Astro.props;
+const t = getUI(lang);
+
+const [projects, posts] = await Promise.all([getProjects(lang), getPosts(lang)]);
+const featuredProjects = projects.filter((p) => p.data.featured).slice(0, 4);
+const latestPosts = posts.slice(0, 4);
+const previewPlates = getAllGalleryItems().slice(0, 3);
+---
+
+<BaseLayout lang={lang} currentPath={currentPath}>
+  <!-- Masthead Hero -->
+  <section class="pb-16 pt-2 sm:pb-20 sm:pt-6">
+    <a
+      href={localePath(lang, '/now')}
+      class="group mb-7 inline-flex items-center gap-2.5 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)]/75 px-3.5 py-1 text-[12.5px] text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+    >
+      <span class="relative flex h-2 w-2">
+        <span
+          class="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--accent)] opacity-60"
+        ></span>
+        <span class="relative inline-flex h-2 w-2 rounded-full bg-[var(--accent)]"></span>
+      </span>
+      <span class="font-mono text-[10.5px] uppercase tracking-wider text-[var(--fg-subtle)]">
+        {t.home.statusPrefix}
+      </span>
+      <span class="h-3 w-px bg-[var(--border-strong)]" aria-hidden="true"></span>
+      <span>{siteProfile.statusBadge[lang]}</span>
+      <span class="transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span>
+    </a>
+
+    <p class="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--fg-subtle)]">
+      {t.home.eyebrow} · {siteProfile.handle}
+    </p>
+
+    <h1 class="mt-4 max-w-2xl font-serif text-[2.35rem] font-medium leading-[1.18] tracking-tight text-[var(--fg)] sm:text-[3.1rem]">
+      {siteProfile.tagline[lang]}
+    </h1>
+
+    <p class="mt-5 max-w-xl text-[15.5px] leading-[1.8] text-[var(--fg-muted)]">
+      {siteProfile.intro[lang]}
+    </p>
+
+    <div class="mt-8 flex flex-wrap items-center gap-3">
+      <a
+        href={localePath(lang, '/projects')}
+        class="inline-flex items-center gap-2 rounded-md bg-[var(--fg)] px-4.5 py-2.5 text-[13.5px] font-medium text-[var(--bg)] transition-opacity hover:opacity-90"
+      >
+        <span>{t.home.ctaProjects}</span>
+        <span aria-hidden="true">→</span>
+      </a>
+      <a
+        href={localePath(lang, '/writing')}
+        class="inline-flex items-center gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--bg-card)] px-4.5 py-2.5 text-[13.5px] text-[var(--fg)] transition-colors hover:bg-[var(--bg-elevated)]"
+      >
+        {t.home.ctaWriting}
+      </a>
+    </div>
+  </section>
+
+  <!-- Featured Projects -->
+  <section class="py-12 sm:py-14">
+    <SectionHeader
+      eyebrow={t.home.featuredEyebrow}
+      title={t.home.featuredTitle}
+      description={t.home.featuredDesc}
+      href={localePath(lang, '/projects')}
+      linkLabel={t.home.viewAll}
+    />
+
+    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+      {
+        featuredProjects.map((project, idx) => {
+          const linked = getRelatedPostsForProject(posts, project.slug, project.data.relatedPosts);
+          return (
+            <article class="paper-card group flex flex-col overflow-hidden rounded-lg">
+              <a
+                href={localePath(lang, `/projects/${project.slug}`)}
+                class="block overflow-hidden border-b border-[var(--border)] p-2 pb-2"
+              >
+                <div class="transition-transform duration-500 ease-out group-hover:scale-[1.02]">
+                  <ProjectCover
+                    coverStyle={project.data.coverStyle}
+                    coverImage={project.data.coverImage}
+                    title={project.data.title}
+                    year={project.data.year}
+                    indexLabel={`NO.${String(idx + 1).padStart(2, '0')}`}
+                  />
+                </div>
+              </a>
+
+              <div class="flex flex-1 flex-col p-5 pt-4">
+                <div class="mb-2 flex items-center justify-between gap-2">
+                  <span class="font-mono text-[11px] uppercase tracking-wider text-[var(--fg-subtle)]">
+                    {t.categories[project.data.category]}
+                  </span>
+                  <StatusBadge status={project.data.status} lang={lang} />
+                </div>
+
+                <h3 class="font-serif text-[1.35rem] font-medium leading-snug text-[var(--fg)]">
+                  <a
+                    href={localePath(lang, `/projects/${project.slug}`)}
+                    class="transition-colors hover:text-[var(--accent)]"
+                  >
+                    {project.data.title}
+                  </a>
+                </h3>
+
+                <p class="mt-2 flex-1 text-[13.5px] leading-relaxed text-[var(--fg-muted)]">
+                  {project.data.summary}
+                </p>
+
+                <div class="mt-4 flex items-center justify-between border-t border-[var(--border)] pt-3 font-mono text-[11px] text-[var(--fg-subtle)]">
+                  <span>
+                    {linked.length > 0
+                      ? `${linked.length} ${linked.length > 1 ? t.home.linkedPosts : t.home.linkedPost}`
+                      : project.data.stack.slice(0, 2).join(' · ')}
+                  </span>
+                  <a
+                    href={localePath(lang, `/projects/${project.slug}`)}
+                    class="font-sans text-[12.5px] font-medium text-[var(--accent)] hover:opacity-80"
+                  >
+                    {t.projects.openCase} →
+                  </a>
+                </div>
+              </div>
+            </article>
+          );
+        })
+      }
+    </div>
+  </section>
+
+  <!-- Latest Writing -->
+  <section class="py-12 sm:py-14">
+    <SectionHeader
+      eyebrow={t.home.writingEyebrow}
+      title={t.home.writingTitle}
+      description={t.home.writingDesc}
+      href={localePath(lang, '/writing')}
+      linkLabel={t.home.viewAll}
+    />
+
+    <div class="divide-y divide-[var(--border)]">
+      {
+        latestPosts.map((post) => (
+          <article class="group py-5">
+            <a
+              href={localePath(lang, `/writing/${post.slug}`)}
+              class="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:gap-6"
+            >
+              <time class="w-28 shrink-0 font-mono text-[12px] text-[var(--fg-subtle)] tabular-nums">
+                {formatDate(post.data.date, lang)}
+              </time>
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 class="font-serif text-[1.24rem] font-medium text-[var(--fg)] transition-colors group-hover:text-[var(--accent)]">
+                    {post.data.title}
+                  </h3>
+                  <span class="shrink-0 font-mono text-[11px] text-[var(--fg-subtle)] tabular-nums">
+                    {post.readingTime} {t.writing.readTimeUnit}
+                  </span>
+                </div>
+                <p class="mt-1 text-[13.5px] leading-relaxed text-[var(--fg-muted)]">
+                  {post.data.summary}
+                </p>
+              </div>
+            </a>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- Lab & Gallery Teaser Strip -->
+  <section class="py-12 sm:py-14">
+    <div class="grid grid-cols-1 gap-8 md:grid-cols-2">
+      <!-- Lab Teaser -->
+      <div class="paper-card flex flex-col rounded-lg p-6">
+        <p class="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--fg-subtle)]">
+          {t.home.labEyebrow}
+        </p>
+        <h2 class="mt-1.5 font-serif text-2xl font-medium text-[var(--fg)]">
+          {t.home.labTitle}
+        </h2>
+        <p class="mt-1.5 text-[13.5px] leading-relaxed text-[var(--fg-muted)]">
+          {t.home.labDesc}
+        </p>
+
+        <ul class="mt-5 flex-1 divide-y divide-[var(--border)] border-t border-[var(--border)]">
+          {
+            labTools.map((tool) => (
+              <li>
+                <a
+                  href={`${localePath(lang, '/lab')}#${tool.id}`}
+                  class="flex items-center justify-between gap-3 py-3 text-[13.5px] transition-colors hover:text-[var(--accent)]"
+                >
+                  <span class="flex items-baseline gap-2.5">
+                    <span class="font-mono text-[11px] text-[var(--fg-subtle)] tabular-nums">
+                      {tool.index}
+                    </span>
+                    <span class="font-medium text-[var(--fg)]">{tool.title[lang]}</span>
+                  </span>
+                  <span class="font-mono text-[10.5px] text-[var(--fg-subtle)]">
+                    {tool.subtitle[lang]}
+                  </span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+
+        <a
+          href={localePath(lang, '/lab')}
+          class="mt-4 inline-flex w-fit items-center gap-1.5 text-[13px] font-medium text-[var(--accent)] hover:opacity-80"
+        >
+          <span>{t.home.openLab}</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+
+      <!-- Gallery Teaser -->
+      <div class="paper-card flex flex-col rounded-lg p-6">
+        <p class="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--fg-subtle)]">
+          {t.home.galleryEyebrow}
+        </p>
+        <h2 class="mt-1.5 font-serif text-2xl font-medium text-[var(--fg)]">
+          {t.home.galleryTitle}
+        </h2>
+        <p class="mt-1.5 text-[13.5px] leading-relaxed text-[var(--fg-muted)]">
+          {t.home.galleryDesc}
+        </p>
+
+        <div class="mt-5 grid flex-1 grid-cols-3 gap-2.5">
+          {
+            previewPlates.map((plate) => (
+              <a
+                href={localePath(lang, '/gallery')}
+                class="group relative aspect-[4/5] overflow-hidden rounded border border-[var(--border)] bg-[var(--bg-elevated)]"
+              >
+                <img
+                  src={plate.src}
+                  alt={plate.title[lang]}
+                  class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  loading="lazy"
+                />
+                <span class="absolute bottom-1.5 left-1.5 rounded bg-[var(--bg)]/85 px-1 font-mono text-[9.5px] text-[var(--fg-muted)]">
+                  {plate.plate}
+                </span>
+              </a>
+            ))
+          }
+        </div>
+
+        <a
+          href={localePath(lang, '/gallery')}
+          class="mt-5 inline-flex w-fit items-center gap-1.5 text-[13px] font-medium text-[var(--accent)] hover:opacity-80"
+        >
+          <span>{t.home.openGallery}</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

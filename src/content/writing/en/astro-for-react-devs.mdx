@@ -1,0 +1,46 @@
+---
+title: 'A Practical Astro Guide for React & Vue Developers'
+summary: 'Coming from React, Vue, or Next.js? Understand Astro in ten minutes through this very repo: Islands architecture, Content Collections, and zero wasted JS.'
+date: 2026-12-22
+tags: ['Astro', 'React', 'Frontend']
+draft: false
+relatedProject: 'folio-paper'
+---
+
+If you already know React, Vue, or Next.js, Astro can feel slightly unusual at first—why is there a `---` fence at the top of every component?
+
+Once one mental model clicks, everything becomes effortless: **Astro compiles every page to plain HTML by default, and only ships React or Vue JavaScript where you explicitly opt in with a directive like `client:load`.**
+
+## 1. Quick mental mapping
+
+| Concept | React / Next.js | Astro (this repo) |
+| :--- | :--- | :--- |
+| Routes | `app/projects/page.tsx` | `src/pages/projects/index.astro` |
+| Data loading | Server Component body | Top `---` frontmatter fence (build-time only) |
+| Interactivity | `'use client'` | `.tsx` component + `<Comp client:load />` |
+| Content layer | Custom `fs` + parser | `src/content.config.ts` + Zod schema |
+
+## 2. Where Islands really shine
+
+In this very site:
+
+- Reading pages (essays, About, Now, Home) ship near-zero JavaScript.
+- Interactive islands (`ProjectExplorer.tsx`, `LabWorkbench.tsx`, `GalleryGrid.tsx`, and `CommandPalette.tsx`) are written in plain React 19 with standard hooks.
+
+```astro
+---
+import ProjectExplorer from '@/components/react/ProjectExplorer';
+const projects = await getProjects(lang);
+---
+<!-- Hydrate React only for this interactive island -->
+<ProjectExplorer client:load projects={projects} lang={lang} />
+```
+
+## 3. Two Astro 7 content-layer reminders
+
+When reading older blog posts about Astro, watch out for two updated conventions:
+
+- Keep your collection config at **`src/content.config.ts`** (not `src/content/config.ts`).
+- Import `z` from **`astro/zod`**, read `entry.id` instead of `.slug`, and render MDX with `await render(entry)`.
+
+> Adding a new essay or project never requires editing layout code—just drop a new `.mdx` file under `src/content/`.

@@ -1,0 +1,27 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getUI, localePath } from '@/i18n/ui';
+
+const lang = Astro.url.pathname.startsWith('/en') ? 'en' : 'zh';
+const t = getUI(lang);
+---
+
+<BaseLayout lang={lang} title="404" currentPath={Astro.url.pathname}>
+  <section class="mx-auto flex max-w-lg flex-col items-center py-20 text-center">
+    <p class="font-mono text-xs uppercase tracking-[0.2em] text-[var(--accent)]">
+      {t.notFound.eyebrow}
+    </p>
+    <h1 class="mt-4 font-serif text-3xl font-medium tracking-tight text-[var(--fg)] sm:text-4xl">
+      {t.notFound.title}
+    </h1>
+    <p class="mt-3 text-[15px] leading-relaxed text-[var(--fg-muted)]">
+      {t.notFound.desc}
+    </p>
+    <a
+      href={localePath(lang, '/')}
+      class="mt-8 inline-flex items-center gap-2 rounded-md bg-[var(--fg)] px-5 py-2.5 text-sm font-medium text-[var(--bg)] transition-opacity hover:opacity-90"
+    >
+      ← {t.notFound.backHome}
+    </a>
+  </section>
+</BaseLayout>

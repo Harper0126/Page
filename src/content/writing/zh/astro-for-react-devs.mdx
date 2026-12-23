@@ -1,0 +1,46 @@
+---
+title: '写给 React / Vue 开发者的 Astro 实践笔记'
+summary: '如果你熟悉 React 或 Vue，其实 10 分钟就能看懂 Astro：用这个仓库的结构拆解 Islands 架构、Content Collections 和零多余 JS。'
+date: 2026-12-22
+tags: ['Astro', 'React', 'Frontend']
+draft: false
+relatedProject: 'folio-paper'
+---
+
+很多原本写 React、Vue 或 Next.js 的同学第一次打开 Astro，都会觉得它有点“反直觉”：怎么模板里既有类似 JSX 的花括号，又有 `---` 分隔的服务端代码？
+
+其实换个心智模型就瞬间通透了：**Astro 默认把一切都编译成纯静态 HTML，只有在你明确标了 `client:load` 的地方，才会把 React / Vue 组件打包送到浏览器。**
+
+## 1. 和 React / Vue / Next.js 的快速对照
+
+| 概念 | React / Next.js | Astro（本项目） |
+| :--- | :--- | :--- |
+| 页面路由 | `app/projects/page.tsx` | `src/pages/projects/index.astro` |
+| 组件脚本区 | 组件函数体内 | 文件顶部 `---` 栅栏内（仅构建时执行） |
+| 交互组件 | 默认或 `'use client'` | `.tsx` 组件 + `<Comp client:load />` |
+| 内容集合 | 自己读 `fs` + `gray-matter` | `src/content.config.ts` + Zod 自动校验 |
+
+## 2. Islands（孤岛）到底好用在哪
+
+拿你正在浏览的这个站举例：
+
+- 首页、文章详情页、关于页、近况页：**完全零 React 运行时**，打开就是瞬间渲染好的 HTML。
+- 右侧滑出抽屉的项目浏览器（`ProjectExplorer.tsx`）、实验室小工具（`LabWorkbench.tsx`）、画廊灯箱（`GalleryGrid.tsx`）和 `⌘K` 命令面板（`CommandPalette.tsx`）：直接用熟悉的 React 19 写，想用 `useState` / `useEffect` 完全照旧。
+
+```astro
+---
+import ProjectExplorer from '@/components/react/ProjectExplorer';
+const projects = await getProjects(lang);
+---
+<!-- 只有在需要交互的这块区域才启动 React -->
+<ProjectExplorer client:load projects={projects} lang={lang} />
+```
+
+## 3. Astro 7 内容层的两个小注意点
+
+如果你刚上手最新版 Astro，记得避开旧教程里的两个老写法：
+
+- 配置文件现在放在 **`src/content.config.ts`**（不再是 `src/content/config.ts`）。
+- 校验工具直接从 **`astro/zod`** 导入 `z`，条目唯一标识用 `entry.id` 而不是旧版的 `entry.slug`，渲染 MDX 用 `await render(entry)`。
+
+> 以后想写新博客或上架一个新项目，完全不用碰 `.astro` 或 `.tsx` 代码——在 `src/content/` 里新建一个 `.mdx` 文件就够了。

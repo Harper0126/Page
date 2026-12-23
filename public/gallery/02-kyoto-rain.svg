@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 800" width="640" height="800">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E9E5DC"/>
+      <stop offset="45%" stop-color="#C9CDC7"/>
+      <stop offset="100%" stop-color="#8B948D"/>
+    </linearGradient>
+    <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F7F4ED" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#F7F4ED" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="800" fill="url(#sky)"/>
+  <!-- Soft ridge layers -->
+  <path d="M0,440 Q160,350 340,410 T640,370 L640,800 L0,800 Z" fill="#6F7972" opacity="0.55"/>
+  <path d="M0,510 Q210,430 420,495 T640,460 L640,800 L0,800 Z" fill="#464E49" opacity="0.65"/>
+  <path d="M0,600 Q180,540 360,590 T640,560 L640,800 L0,800 Z" fill="#2A2F2C" opacity="0.82"/>
+  <!-- Mist veil -->
+  <rect x="0" y="380" width="640" height="210" fill="url(#mist)"/>
+  <!-- Rain hairlines -->
+  <g stroke="#FAF7F2" stroke-width="0.7" opacity="0.4">
+    <line x1="90" y1="80" x2="72" y2="300"/>
+    <line x1="185" y1="40" x2="164" y2="290"/>
+    <line x1="280" y1="120" x2="262" y2="350"/>
+    <line x1="395" y1="60" x2="376" y2="310"/>
+    <line x1="485" y1="110" x2="465" y2="340"/>
+    <line x1="555" y1="50" x2="538" y2="280"/>
+  </g>
+  <!-- Frame & seal -->
+  <rect x="44" y="44" width="552" height="712" fill="none" stroke="#2D302D" stroke-opacity="0.35" stroke-width="1"/>
+  <circle cx="512" cy="148" r="22" fill="#B2432F" opacity="0.88"/>
+  <text x="68" y="726" font-family="ui-monospace, Menlo, monospace" font-size="11" letter-spacing="2" fill="#EDE8DF" opacity="0.9">PLATE 02 · KYOTO RAIN</text>
+</svg>

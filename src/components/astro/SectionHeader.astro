@@ -1,0 +1,41 @@
+---
+interface Props {
+  eyebrow: string;
+  title: string;
+  description?: string;
+  href?: string;
+  linkLabel?: string;
+}
+
+const { eyebrow, title, description, href, linkLabel } = Astro.props;
+---
+
+<div class="mb-8 flex flex-col justify-between gap-4 border-b border-[var(--border)] pb-5 sm:flex-row sm:items-end">
+  <div class="space-y-1.5">
+    <p class="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--fg-subtle)]">
+      {eyebrow}
+    </p>
+    <h2 class="font-serif text-[1.65rem] font-medium leading-tight tracking-tight text-[var(--fg)] sm:text-[1.85rem]">
+      {title}
+    </h2>
+    {
+      description && (
+        <p class="max-w-xl text-[14.5px] leading-relaxed text-[var(--fg-muted)]">
+          {description}
+        </p>
+      )
+    }
+  </div>
+
+  {
+    href && linkLabel && (
+      <a
+        href={href}
+        class="group inline-flex shrink-0 items-center gap-1.5 text-[13.5px] font-medium text-[var(--fg-muted)] transition-colors hover:text-[var(--accent)]"
+      >
+        <span>{linkLabel}</span>
+        <span class="transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span>
+      </a>
+    )
+  }
+</div>

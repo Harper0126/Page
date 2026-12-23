@@ -1,0 +1,61 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ProjectExplorer, { type ProjectListItem } from '@/components/react/ProjectExplorer';
+import { formatDate, getUI, type Lang } from '@/i18n/ui';
+import { getPosts, getProjects, getRelatedPostsForProject } from '@/lib/content';
+
+interface Props {
+  lang: Lang;
+  currentPath: string;
+}
+
+const { lang, currentPath } = Astro.props;
+const t = getUI(lang);
+const [projects, posts] = await Promise.all([getProjects(lang), getPosts(lang)]);
+
+const serializedProjects: ProjectListItem[] = projects.map((project) => {
+  const linked = getRelatedPostsForProject(posts, project.slug, project.data.relatedPosts);
+  return {
+    slug: project.slug,
+    title: project.data.title,
+    summary: project.data.summary,
+    year: project.data.year,
+    status: project.data.status,
+    category: project.data.category,
+    tags: project.data.tags,
+    featured: project.data.featured,
+    role: project.data.role,
+    stack: project.data.stack,
+    demoUrl: project.data.demoUrl,
+    repoUrl: project.data.repoUrl,
+    coverStyle: project.data.coverStyle,
+    coverImage: project.data.coverImage,
+    relatedPosts: linked.map((post) => ({
+      slug: post.slug,
+      title: post.data.title,
+      dateLabel: formatDate(post.data.date, lang),
+    })),
+  };
+});
+---
+
+<BaseLayout
+  lang={lang}
+  title={t.projects.title}
+  description={t.projects.description}
+  currentPath={currentPath}
+>
+  <header class="mb-10 space-y-3">
+    <p class="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--fg-subtle)]">
+      {t.projects.eyebrow}
+    </p>
+    <h1 class="font-serif text-4xl font-medium tracking-tight text-[var(--fg)] sm:text-[2.75rem]">
+      {t.projects.title}
+    </h1>
+    <p class="max-w-2xl text-[15px] leading-relaxed text-[var(--fg-muted)]">
+      {t.projects.description}
+    </p>
+  </header>
+
+  <ProjectExplorer client:load lang={lang} projects={serializedProjects} />
+</BaseLayout>

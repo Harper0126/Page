@@ -1,0 +1,149 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { currentNow, nowHistory } from '@/data/now';
+import { getNowLiveUpdates } from '@/lib/content';
+import { getUI, type Lang } from '@/i18n/ui';
+
+interface Props {
+  lang: Lang;
+  currentPath: string;
+}
+
+const { lang, currentPath } = Astro.props;
+const t = getUI(lang);
+const liveUpdates = getNowLiveUpdates();
+const latestDate =
+  liveUpdates.length > 0
+    ? liveUpdates[0].createdAt.slice(0, 10)
+    : currentNow.updatedAt;
+
+function formatTimestamp(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso.slice(0, 16).replace('T', ' ');
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${y}.${m}.${day} ${hh}:${mm}`;
+}
+
+function sourceLabel(src: string): string {
+  if (src === 'wechat' || src === 'miniprogram') return lang === 'zh' ? '小程序' : 'Mini Program';
+  if (src === 'mobile' || src === 'pwa') return lang === 'zh' ? '手机端' : 'Mobile';
+  return 'Web';
+}
+---
+
+<BaseLayout
+  lang={lang}
+  title={t.now.title}
+  description={t.now.description}
+  currentPath={currentPath}
+>
+  <article class="mx-auto max-w-2xl">
+    <header class="space-y-3 border-b border-[var(--border)] pb-8">
+      <p class="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--fg-subtle)]">
+        {t.now.eyebrow}
+      </p>
+      <h1 class="font-serif text-4xl font-medium tracking-tight text-[var(--fg)] sm:text-[2.75rem]">
+        {t.now.title}
+      </h1>
+      <p class="text-[15px] leading-relaxed text-[var(--fg-muted)]">
+        {t.now.description}
+      </p>
+
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-3 font-mono text-[12px] text-[var(--fg-subtle)] tabular-nums">
+        <span class="inline-flex items-center gap-2">
+          <span class="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true"></span>
+          <span>
+            {t.now.updated}: {latestDate}
+          </span>
+        </span>
+        <span>
+          {t.now.location}: {currentNow.location[lang]}
+        </span>
+      </div>
+    </header>
+
+    {
+      liveUpdates.length > 0 && (
+        <section class="my-8 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] p-5">
+          <div class="mb-3 flex items-center justify-between">
+            <span class="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent)]">
+              {lang === 'zh' ? '实时速记' : 'Live Notes'}
+            </span>
+            <span class="font-mono text-[10.5px] text-[var(--fg-subtle)] tabular-nums">
+              {liveUpdates.length} {lang === 'zh' ? '条动态' : 'updates'}
+            </span>
+          </div>
+          <ul class="divide-y divide-[var(--border)]">
+            {liveUpdates.map((item) => (
+              <li class="py-3 first:pt-1 last:pb-1">
+                <p class="text-[14.5px] leading-relaxed text-[var(--fg)] whitespace-pre-wrap">
+                  {lang === 'en' && item.contentEn ? item.contentEn : item.contentZh}
+                </p>
+                <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-[var(--fg-subtle)] tabular-nums">
+                  <time>{formatTimestamp(item.createdAt)}</time>
+                  {item.location && <span>· {item.location}</span>}
+                  <span class="rounded border border-[var(--border)] bg-[var(--bg-elevated)] px-1.5 py-0.2 text-[10px]">
+                    {sourceLabel(item.source)}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <p class="my-8 border-l-2 border-[var(--accent)] bg-[var(--accent-soft)]/50 py-3 pl-4 pr-4 font-serif text-[1.15rem] italic leading-relaxed text-[var(--fg)]">
+      {currentNow.summary[lang]}
+    </p>
+
+    <div class="space-y-10">
+      {
+        currentNow.sections.map((section, idx) => (
+          <section>
+            <div class="mb-3 flex items-baseline gap-3 border-b border-[var(--border)] pb-2">
+              <span class="font-mono text-[11px] text-[var(--fg-subtle)] tabular-nums">
+                0{idx + 1}
+              </span>
+              <h2 class="font-serif text-xl font-medium text-[var(--fg)]">
+                {section.label[lang]}
+              </h2>
+            </div>
+            <ul class="space-y-3 pl-1">
+              {section.items.map((item) => (
+                <li class="flex gap-3 text-[15px] leading-relaxed text-[var(--fg-muted)]">
+                  <span class="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--border-strong)]" />
+                  <span>{item[lang]}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      }
+    </div>
+
+    <!-- Past Snapshots -->
+    <section class="mt-14 border-t border-[var(--border)] pt-8">
+      <h2 class="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--fg-subtle)]">
+        {t.now.changelog}
+      </h2>
+      <ul class="mt-4 divide-y divide-[var(--border)]">
+        {
+          nowHistory.map((entry) => (
+            <li class="flex flex-col gap-1 py-3.5 sm:flex-row sm:gap-6">
+              <span class="w-20 shrink-0 font-mono text-[12px] text-[var(--fg-subtle)] tabular-nums">
+                {entry.date}
+              </span>
+              <p class="text-[14px] leading-relaxed text-[var(--fg-muted)]">{entry.note[lang]}</p>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="mt-6 font-mono text-[11.5px] text-[var(--fg-subtle)]">{t.now.inspiredNote}</p>
+    </section>
+  </article>
+</BaseLayout>

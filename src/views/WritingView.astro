@@ -1,0 +1,50 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import WritingFilter, { type PostListItem } from '@/components/react/WritingFilter';
+import { formatDate, getUI, type Lang } from '@/i18n/ui';
+import { getPosts, getProjects, getRelatedProjectForPost } from '@/lib/content';
+
+interface Props {
+  lang: Lang;
+  currentPath: string;
+}
+
+const { lang, currentPath } = Astro.props;
+const t = getUI(lang);
+const [posts, projects] = await Promise.all([getPosts(lang), getProjects(lang)]);
+
+const serializedPosts: PostListItem[] = posts.map((post) => {
+  const rel = getRelatedProjectForPost(projects, post.data.relatedProject);
+  return {
+    slug: post.slug,
+    title: post.data.title,
+    summary: post.data.summary,
+    year: post.data.date.getUTCFullYear(),
+    dateLabel: formatDate(post.data.date, lang),
+    tags: post.data.tags,
+    readingTime: post.readingTime,
+    relatedProject: rel ? { slug: rel.slug, title: rel.data.title } : undefined,
+  };
+});
+---
+
+<BaseLayout
+  lang={lang}
+  title={t.writing.title}
+  description={t.writing.description}
+  currentPath={currentPath}
+>
+  <header class="mb-10 space-y-3">
+    <p class="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--fg-subtle)]">
+      {t.writing.eyebrow}
+    </p>
+    <h1 class="font-serif text-4xl font-medium tracking-tight text-[var(--fg)] sm:text-[2.75rem]">
+      {t.writing.title}
+    </h1>
+    <p class="max-w-2xl text-[15px] leading-relaxed text-[var(--fg-muted)]">
+      {t.writing.description}
+    </p>
+  </header>
+
+  <WritingFilter client:load lang={lang} posts={serializedPosts} />
+</BaseLayout>

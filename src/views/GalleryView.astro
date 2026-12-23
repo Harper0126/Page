@@ -1,0 +1,36 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import GalleryGrid from '@/components/react/GalleryGrid';
+import { getAllGalleryItems } from '@/lib/content';
+import { getUI, type Lang } from '@/i18n/ui';
+
+interface Props {
+  lang: Lang;
+  currentPath: string;
+}
+
+const { lang, currentPath } = Astro.props;
+const t = getUI(lang);
+const allGalleryItems = getAllGalleryItems();
+---
+
+<BaseLayout
+  lang={lang}
+  title={t.gallery.title}
+  description={t.gallery.description}
+  currentPath={currentPath}
+>
+  <header class="mb-10 space-y-3">
+    <p class="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--fg-subtle)]">
+      {t.gallery.eyebrow}
+    </p>
+    <h1 class="font-serif text-4xl font-medium tracking-tight text-[var(--fg)] sm:text-[2.75rem]">
+      {t.gallery.title}
+    </h1>
+    <p class="max-w-2xl text-[15px] leading-relaxed text-[var(--fg-muted)]">
+      {t.gallery.description}
+    </p>
+  </header>
+
+  <GalleryGrid client:load lang={lang} items={allGalleryItems} />
+</BaseLayout>

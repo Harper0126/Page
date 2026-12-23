@@ -1,0 +1,204 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import StatusBadge from '@/components/astro/StatusBadge.astro';
+import { formatDate, getUI, localePath, type Lang } from '@/i18n/ui';
+import {
+  getPrevNext,
+  getProjects,
+  getRelatedProjectForPost,
+  type LocalizedPost,
+} from '@/lib/content';
+import { renderMarkdown } from '@/server/markdown';
+
+interface Props {
+  lang: Lang;
+  currentPath: string;
+  post: LocalizedPost;
+  allPosts: LocalizedPost[];
+}
+
+const { lang, currentPath, post, allPosts } = Astro.props;
+const t = getUI(lang);
+
+let MdxContent: Awaited<ReturnType<typeof render>>['Content'] | null = null;
+let dbHtml = '';
+let headings: { depth: number; slug: string; text: string }[] = [];
+
+if (post.source === 'mdx' && post.entry) {
+  const rendered = await render(post.entry);
+  MdxContent = rendered.Content;
+  headings = rendered.headings;
+} else {
+  const rendered = renderMarkdown(post.markdownBody || '');
+  dbHtml = rendered.html;
+  headings = rendered.headings;
+}
+
+const projects = await getProjects(lang);
+const relatedProject = getRelatedProjectForPost(projects, post.data.relatedProject);
+const { prev, next } = getPrevNext(allPosts, post.slug);
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+<BaseLayout
+  lang={lang}
+  title={post.data.title}
+  description={post.data.summary}
+  currentPath={currentPath}
+>
+  <article class="mx-auto max-w-2xl">
+    <!-- Back Link -->
+    <a
+      href={localePath(lang, '/writing')}
+      class="inline-flex items-center gap-1.5 font-mono text-[12px] text-[var(--fg-subtle)] transition-colors hover:text-[var(--fg)]"
+    >
+      <span aria-hidden="true">←</span>
+      <span>{t.writing.backToWriting}</span>
+    </a>
+
+    <!-- Post Header -->
+    <header class="mt-6 border-b border-[var(--border)] pb-8">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[12px] text-[var(--fg-subtle)] tabular-nums">
+        <time>{formatDate(post.data.date, lang)}</time>
+        <span>·</span>
+        <span>
+          {post.readingTime} {t.writing.readTimeUnit}
+        </span>
+      </div>
+
+      <h1 class="mt-4 font-serif text-[2rem] font-medium leading-[1.24] tracking-tight text-[var(--fg)] sm:text-[2.5rem]">
+        {post.data.title}
+      </h1>
+
+      {
+        post.data.summary && (
+          <p class="mt-4 text-[15.5px] leading-relaxed text-[var(--fg-muted)]">
+            {post.data.summary}
+          </p>
+        )
+      }
+
+      {
+        post.data.tags.length > 0 && (
+          <div class="mt-5 flex flex-wrap gap-2">
+            {post.data.tags.map((tag) => (
+              <span class="rounded border border-[var(--border)] bg-[var(--bg-elevated)]/70 px-2 py-0.5 font-mono text-[11px] text-[var(--fg-muted)]">
+                #{tag}
+              </span>
+            ))}
+          </div>
+        )
+      }
+    </header>
+
+    {
+      post.coverImage && (
+        <figure class="my-8 overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)]">
+          <img src={post.coverImage} alt={post.data.title} class="w-full object-cover" />
+        </figure>
+      )
+    }
+
+    <!-- Collapsible Table of Contents -->
+    {
+      tocHeadings.length >= 2 && (
+        <details class="my-8 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)]/55 px-4 py-3 text-[13.5px]">
+          <summary class="cursor-pointer font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--fg-muted)]">
+            {t.writing.toc} ({tocHeadings.length})
+          </summary>
+          <ul class="mt-3 space-y-1.5 border-t border-[var(--border)] pt-3">
+            {tocHeadings.map((h) => (
+              <li class:list={[h.depth === 3 ? 'pl-4' : '']}>
+                <a
+                  href={`#${h.slug}`}
+                  class="text-[var(--fg-muted)] transition-colors hover:text-[var(--accent)]"
+                >
+                  {h.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )
+    }
+
+    <!-- Body (MDX or Live DB Markdown) -->
+    <div class="editorial-prose mt-8">
+      {MdxContent ? <MdxContent /> : <Fragment set:html={dbHtml} />}
+    </div>
+
+    <!-- Bidirectional: Related Project Card -->
+    {
+      relatedProject && (
+        <section class="mt-14 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] p-5 sm:p-6">
+          <p class="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent)]">
+            {t.writing.relatedProject}
+          </p>
+          <p class="mt-1 text-[13px] text-[var(--fg-muted)]">
+            {t.writing.relatedProjectHint}
+          </p>
+
+          <a
+            href={localePath(lang, `/projects/${relatedProject.slug}`)}
+            class="group mt-4 flex flex-col justify-between gap-3 rounded-md border border-[var(--border)] bg-[var(--bg-elevated)]/60 p-4 transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] sm:flex-row sm:items-center"
+          >
+            <div class="space-y-1">
+              <div class="flex items-center gap-2.5">
+                <span class="font-serif text-xl font-medium text-[var(--fg)] transition-colors group-hover:text-[var(--accent)]">
+                  {relatedProject.data.title}
+                </span>
+                <StatusBadge status={relatedProject.data.status} lang={lang} />
+              </div>
+              <p class="text-[13px] text-[var(--fg-muted)]">{relatedProject.data.summary}</p>
+            </div>
+            <span class="shrink-0 font-mono text-xs text-[var(--accent)]">
+              {t.projects.openCase} →
+            </span>
+          </a>
+        </section>
+      )
+    }
+
+    <!-- Prev / Next Post Switcher -->
+    <nav
+      class="mt-14 grid grid-cols-1 gap-4 border-t border-[var(--border)] pt-8 sm:grid-cols-2"
+      aria-label="Article pagination"
+    >
+      <div>
+        {
+          prev && (
+            <a
+              href={localePath(lang, `/writing/${prev.slug}`)}
+              class="group block rounded-lg border border-[var(--border)] bg-[var(--bg-card)] p-4 transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]/60"
+            >
+              <span class="font-mono text-[10.5px] uppercase tracking-wider text-[var(--fg-subtle)]">
+                ← {t.writing.prevPost}
+              </span>
+              <div class="mt-1 font-serif text-base font-medium leading-snug text-[var(--fg)] group-hover:text-[var(--accent)]">
+                {prev.data.title}
+              </div>
+            </a>
+          )
+        }
+      </div>
+      <div class="sm:text-right">
+        {
+          next && (
+            <a
+              href={localePath(lang, `/writing/${next.slug}`)}
+              class="group block rounded-lg border border-[var(--border)] bg-[var(--bg-card)] p-4 transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]/60"
+            >
+              <span class="font-mono text-[10.5px] uppercase tracking-wider text-[var(--fg-subtle)]">
+                {t.writing.nextPost} →
+              </span>
+              <div class="mt-1 font-serif text-base font-medium leading-snug text-[var(--fg)] group-hover:text-[var(--accent)]">
+                {next.data.title}
+              </div>
+            </a>
+          )
+        }
+      </div>
+    </nav>
+  </article>
+</BaseLayout>

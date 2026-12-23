@@ -1,0 +1,15 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AdminStudio from '@/components/react/AdminStudio';
+import { getProjects } from '@/lib/content';
+
+const projects = await getProjects('zh');
+const projectOptions = projects.map((p) => ({
+  slug: p.slug,
+  title: p.data.title,
+}));
+---
+
+<BaseLayout lang="zh" title="Studio 后台" currentPath={Astro.url.pathname}>
+  <AdminStudio client:load projects={projectOptions} />
+</BaseLayout>

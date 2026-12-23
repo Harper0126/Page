@@ -1,0 +1,34 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import LabWorkbench from '@/components/react/LabWorkbench';
+import { getUI, type Lang } from '@/i18n/ui';
+
+interface Props {
+  lang: Lang;
+  currentPath: string;
+}
+
+const { lang, currentPath } = Astro.props;
+const t = getUI(lang);
+---
+
+<BaseLayout
+  lang={lang}
+  title={t.lab.title}
+  description={t.lab.description}
+  currentPath={currentPath}
+>
+  <header class="mb-10 space-y-3">
+    <p class="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--fg-subtle)]">
+      {t.lab.eyebrow}
+    </p>
+    <h1 class="font-serif text-4xl font-medium tracking-tight text-[var(--fg)] sm:text-[2.75rem]">
+      {t.lab.title}
+    </h1>
+    <p class="max-w-2xl text-[15px] leading-relaxed text-[var(--fg-muted)]">
+      {t.lab.description}
+    </p>
+  </header>
+
+  <LabWorkbench client:load lang={lang} />
+</BaseLayout>

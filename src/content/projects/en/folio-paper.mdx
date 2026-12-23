@@ -1,0 +1,28 @@
+---
+title: 'Folio Paper'
+summary: 'This editorial-paper personal archive built with Astro 7 and React Islands to organize seven years of work, essays, and small client-side experiments.'
+year: 2026
+status: 'active'
+category: 'experiment'
+tags: ['Astro', 'Editorial', 'Bilingual']
+featured: false
+role: 'Design & Engineering'
+stack: ['Astro 7', 'React 19', 'Tailwind v4', 'MDX']
+demoUrl: '/en'
+repoUrl: 'https://github.com/'
+relatedPosts: ['why-paper-editorial', 'astro-for-react-devs']
+coverStyle: 'archival-lines'
+order: 5
+---
+
+## Why build this archive
+
+Projects, draft essays, and small tools used to live scattered across folders and platforms. I wanted a personal home that feels **as quiet as turning pages in a well-bound monograph**—and a practical way to learn **Astro 7** coming from React and Vue.
+
+> A personal site does not need glowing gradients to feel current. Order, generous margins, and honest writing age far better.
+
+## Core architecture
+
+- **Static-first with selective islands**: Astro pre-renders every page and prose route into clean HTML. React Islands hydrate only for the project explorer drawer, lab utilities, gallery lightbox, and `⌘K` command palette.
+- **Bidirectional Project ↔ Writing links**: Each project automatically gathers related essays, and essays link back to the project that inspired them.
+- **Warm dual themes**: Warm archival paper (`#FAF7F2`) with vermilion accents for daylight, paired with soft inkstone charcoal (`#151412`) at night.

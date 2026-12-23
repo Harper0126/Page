@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <rect width="800" height="600" fill="#FAF7F2"/>
+  <rect x="48" y="48" width="704" height="504" fill="#F4EFE6" stroke="#DED5C6" stroke-width="1"/>
+  <!-- Flowing ink contours -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M48,390 C190,340 290,435 450,380 C590,332 660,368 752,330" stroke="#1C1917" stroke-width="1.8"/>
+    <path d="M48,425 C210,382 315,470 470,415 C600,368 675,405 752,372" stroke="#57534E" stroke-width="1.2" opacity="0.72"/>
+    <path d="M48,460 C230,425 340,502 490,448 C610,404 688,438 752,412" stroke="#8A8277" stroke-width="0.9" opacity="0.55"/>
+    <path d="M48,495 C240,468 355,528 510,480 C625,445 695,472 752,450" stroke="#B6AC9D" stroke-width="0.75" opacity="0.5"/>
+  </g>
+  <!-- Horizon line -->
+  <line x1="110" y1="278" x2="690" y2="278" stroke="#C9BFAF" stroke-width="0.8"/>
+  <!-- Vermilion seal -->
+  <rect x="614" y="138" width="44" height="44" rx="2" fill="#B2432F" opacity="0.9"/>
+  <path d="M624,152 H648 M636,146 V174 M626,164 H646" stroke="#FAF7F2" stroke-width="2" fill="none"/>
+  <text x="110" y="128" font-family="Georgia, serif" font-style="italic" font-size="22" fill="#2A2622">quiet horizon, generous margin</text>
+  <text x="110" y="152" font-family="ui-monospace, Menlo, monospace" font-size="10.5" letter-spacing="2" fill="#8A8277">STUDY NO. 04 · INK ON ARCHIVAL STOCK</text>
+</svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 700" width="700" height="700">
+  <rect width="700" height="700" fill="#F2ECE1"/>
+  <!-- Outer archival ring -->
+  <g stroke="#4A4239" fill="none">
+    <circle cx="350" cy="350" r="250" stroke-width="1"/>
+    <circle cx="350" cy="350" r="236" stroke-width="0.6" stroke-dasharray="2 6"/>
+    <circle cx="350" cy="350" r="165" stroke-width="0.9" opacity="0.7"/>
+    <circle cx="350" cy="350" r="88" stroke-width="0.8" opacity="0.5"/>
+    <line x1="70" y1="350" x2="630" y2="350" stroke-width="0.6" opacity="0.55"/>
+    <line x1="350" y1="70" x2="350" y2="630" stroke-width="0.6" opacity="0.55"/>
+    <line x1="172" y1="172" x2="528" y2="528" stroke-width="0.5" opacity="0.3"/>
+    <line x1="528" y1="172" x2="172" y2="528" stroke-width="0.5" opacity="0.3"/>
+  </g>
+  <!-- Golden ratio arc -->
+  <path d="M 350 185 A 165 165 0 0 1 515 350 A 77 77 0 0 1 438 427" fill="none" stroke="#B2432F" stroke-width="2.2"/>
+  <!-- Compass needle -->
+  <polygon points="350,152 362,350 350,368 338,350" fill="#1C1917"/>
+  <polygon points="350,548 360,350 350,334 340,350" fill="#A99E8E"/>
+  <circle cx="350" cy="350" r="8" fill="#B2432F"/>
+  <circle cx="350" cy="350" r="3" fill="#FAF7F2"/>
+  <!-- Ticks -->
+  <g stroke="#2C2722" stroke-width="1">
+    <line x1="350" y1="92" x2="350" y2="112"/>
+    <line x1="350" y1="588" x2="350" y2="608"/>
+    <line x1="92" y1="350" x2="112" y2="350"/>
+    <line x1="588" y1="350" x2="608" y2="350"/>
+  </g>
+  <text x="350" y="648" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="11" letter-spacing="3" fill="#5F574D">PLATE 03 · RATIO 1 : 1.618</text>
+</svg>

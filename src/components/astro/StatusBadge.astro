@@ -1,0 +1,23 @@
+---
+import { getUI, type Lang } from '@/i18n/ui';
+
+interface Props {
+  status: 'active' | 'shipped' | 'archived' | 'experiment';
+  lang: Lang;
+}
+
+const { status, lang } = Astro.props;
+const t = getUI(lang);
+
+const dotClass: Record<Props['status'], string> = {
+  active: 'bg-[var(--accent)]',
+  shipped: 'bg-emerald-600 dark:bg-emerald-400',
+  archived: 'bg-[var(--fg-subtle)]',
+  experiment: 'bg-amber-600 dark:bg-amber-400',
+};
+---
+
+<span class="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)]/70 px-2 py-0.5 font-mono text-[10.5px] text-[var(--fg-muted)]">
+  <span class:list={['h-1.5 w-1.5 rounded-full', dotClass[status]]} aria-hidden="true"></span>
+  {t.status[status]}
+</span>
