@@ -317,7 +317,6 @@ export async function getCommandSearchItems(lang: Lang): Promise<CommandItem[]> 
     { id: 'nav-lab', group: 'nav', title: t.nav.lab, href: localePath(lang, '/lab') },
     { id: 'nav-gallery', group: 'nav', title: t.nav.gallery, href: localePath(lang, '/gallery') },
     { id: 'nav-now', group: 'nav', title: t.nav.now, href: localePath(lang, '/now') },
-    { id: 'nav-about', group: 'nav', title: t.nav.about, href: localePath(lang, '/about') },
   ];
 
   const projectItems: CommandItem[] = projects.map((p) => ({
